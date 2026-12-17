@@ -1,0 +1,634 @@
+# assumptions.toml -- every default the model reads, with its provenance.
+#
+# Rule: a default with no source, url, date_checked or status is a bug. The
+# loader (gpu_breakeven/assumptions.py) refuses to return a number from a file
+# that has one, and tests/test_assumptions.py fails the build on it.
+#
+# status meanings
+#   verified  -- fetched from the primary source by tools/refresh_sources.py
+#   published -- a number this project has already put its name on, in a live post
+#   cited     -- from a named third-party source, not independently re-fetched today
+#   assumed   -- no published rate exists anywhere; a documented modelling choice
+#   derived   -- arithmetic or convention, not an observation
+#
+# url is http(s), or local:FILE#anchor when the rationale lives in this repo
+# (only used where no published rate exists -- see METHODOLOGY.md).
+
+[meta]
+schema = 1
+model = "gpu-breakeven"
+updated = "2026-12-17"
+currency = "USD"
+note = """Prices re-checked 2026-12-17. One input moved (market median H100: 3.72 -> 3.59 -> 3.66); the drift is recorded under market.h100_on_demand.market_median rather than adopted silently, because 3.72 is the number the published cost-index column was computed from."""
+
+# ---------------------------------------------------------------------------
+# The footprint: three DGX-class systems, the shape of "The 30 kW question".
+# ---------------------------------------------------------------------------
+[facility.systems]
+value = 3
+unit = "systems"
+source = '''Published footprint: "three systems, 24 H100s, 30.6 kW" (The 30 kW question).'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+note = "Re-read from the live post on 2026-12-17; the sentence is unchanged."
+
+[facility.gpus_per_system]
+value = 8
+unit = "GPU per system"
+source = "NVIDIA DGX H100: eight H100 SXM GPUs per system (DGX H100 User Guide)."
+url = "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html"
+date_checked = "2026-12-17"
+status = "verified"
+
+[facility.kw_per_system]
+value = 10.2
+unit = "kW per system (max)"
+source = "DGX H100 User Guide, Table 3 Power Specifications: 10.2 kW max at the input."
+url = "https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html"
+date_checked = "2026-12-17"
+status = "verified"
+note = "Nameplate maximum. 3 x 10.2 = 30.6 kW, which is the published IT load."
+
+[facility.pue]
+value = 1.5
+unit = "ratio"
+source = "Planning figure of 1.5 kW at the meter per kW of IT load. Uptime Institute's 2025 survey reports PUE flat for the sixth year but publishes no single number in the release abstract."
+url = "https://uptimeinstitute.com/resources/research-and-reports/uptime-institute-global-data-center-survey-results-2025"
+date_checked = "2026-12-17"
+status = "assumed"
+note = "No published value pinned. Low leverage: a 20% move changes U* by only 0.12 elasticity, because electricity is 12% of the monthly stack."
+
+[facility.redundancy_multiplier]
+value = 1.0
+unit = "provisioned kW per IT kW"
+source = "The published scenario bills colo space on the IT load with no N+1 headroom, so the multiplier is 1.0. Raise it to 2.0 for a 2N build."
+url = "local:METHODOLOGY.md#redundancy"
+date_checked = "2026-12-17"
+status = "assumed"
+note = "Scales the space line only; electricity follows measured IT load, not provisioned kW. See METHODOLOGY: redundancy."
+
+[facility.hours_per_month]
+value = 730
+unit = "hours per month"
+source = "Calendar convention: 365 days x 24 h / 12 months = 730 h."
+url = "local:METHODOLOGY.md#hours-per-month"
+date_checked = "2026-12-17"
+status = "derived"
+note = "Ranks first in the sensitivity table and is not a decision input: nobody negotiates the length of a month. It matters because energy scales with it while rent, depreciation and staff do not."
+
+[facility.colo_rent_per_kw_month]
+value = 200
+unit = "USD per kW-month"
+source = "Mid rung of the $150-$250 per kW per month range used in the published article."
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "assumed"
+note = "No published rate card found for this market; the three-rung range is the published scenario. `report` and `regress` use all three rungs, not just this one."
+
+[facility.colo_rent_rungs]
+value = [150, 200, 250]
+unit = "USD per kW-month"
+source = '''Published range: "Add space at $150-$250 per kW per month" (The 30 kW question).'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[facility.power_price_commercial]
+value = 0.1427
+unit = "USD per kWh"
+source = "EIA Electric Power Monthly, Table 5.6.A, U.S. Total row, commercial sector, September 2026: 14.27 cents/kWh (residential 18.17, industrial 9.52). Release date 2026-11-24."
+url = "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_a"
+date_checked = "2026-12-17"
+status = "verified"
+note = "This is the series the published 30 kW figure uses, even though the card that commissioned this model said industrial. `--power industrial` is the other run."
+
+[facility.power_price_industrial]
+value = 0.0952
+unit = "USD per kWh"
+source = "EIA Electric Power Monthly, Table 5.6.A, U.S. Total row, industrial sector, September 2026: 9.52 cents/kWh."
+url = "https://www.eia.gov/electricity/monthly/epm_table_grapher.php?t=epmt_5_6_a"
+date_checked = "2026-12-17"
+status = "verified"
+note = "Selectable with `--power industrial`. Cuts the power bill 33% and moves full-TCO U* from 90.8% to 87.2%."
+
+# ---------------------------------------------------------------------------
+# Hardware: capex and how long it is amortised over.
+# ---------------------------------------------------------------------------
+[hardware.gpu_capex_per_gpu]
+value = 35700
+unit = "USD per GPU"
+source = "H100 80GB SXM server pricing per GPU, read 2026-12-17; cross-checked against CloudZero's $250k-$320k per 8-GPU server, which is $31,250-$40,000 per GPU."
+url = "https://getdeploying.com/gpus/nvidia-h100"
+date_checked = "2026-12-17"
+status = "cited"
+note = "Derived by dividing a server price by its GPU count, so it carries the server's network and chassis share. Cross-check: https://www.cloudzero.com/blog/gpu-cost/"
+
+[hardware.refresh_months]
+value = 48
+unit = "months"
+source = "Straight-line four-year life with no residual value. Matches the refresh cadence assumed in the published full-TCO arithmetic."
+url = "local:METHODOLOGY.md#refresh-horizon"
+date_checked = "2026-12-17"
+status = "assumed"
+note = "The single most sensitive decision input in the model: elasticity -0.44 on U*. Three years instead of four adds 33% to the depreciation line."
+
+[hardware.network_storage_capex_per_gpu]
+value = 0.0
+unit = "USD per GPU"
+source = "No published per-GPU network or storage capex figure was found for this hardware generation. Ships at 0 and every table prints the line as UNPRICED rather than folding a guess into another line."
+url = "local:METHODOLOGY.md#unpriced-inputs"
+date_checked = "2026-12-17"
+status = "assumed"
+note = "A real number here would raise full TCO and U* further. It is the largest known omission, and it is labelled rather than hidden."
+
+# ---------------------------------------------------------------------------
+# Staff: one FTE, loaded for benefits correctly (divide, don't multiply).
+# ---------------------------------------------------------------------------
+[staff.ftes]
+value = 1.0
+unit = "full-time equivalents"
+source = "One FTE to run a 24-GPU deployment. A modelling choice, not an observation."
+url = "local:METHODOLOGY.md#staffing"
+date_checked = "2026-12-17"
+status = "assumed"
+note = "One person at 24 GPUs is generous; the point of the full-TCO scope is that staff is 29% of the monthly stack, so the assumption is visible in the output rather than buried."
+
+[staff.annual_wage_median_151244]
+value = 99130
+unit = "USD per year"
+source = "BLS Occupational Employment and Wage Statistics, May 2025, SOC 15-1244 Network and computer systems administrators, national annual median: $99,130 (BLS public API series OEUN000000000000015124413)."
+url = "https://www.bls.gov/oes/current/oes151244.htm"
+date_checked = "2026-12-17"
+status = "verified"
+note = "Verified through api.bls.gov/publicAPI/v1 (series OEUN000000000000015124413, year 2025 = 99130) because bls.gov serves 403 to non-browser clients."
+
+[staff.benefits_share_of_total_comp]
+value = 0.30
+unit = "share of total compensation"
+source = "BLS Employer Costs for Employee Compensation, private industry, September 2026 (released 2026-12-16): total compensation $47.39/h (series CMU2010000000000D) of which wages and salaries $33.17/h (series CMU2020000000000D) -> benefits are 30.0% of total compensation."
+url = "https://www.bls.gov/news.release/ecec.nr0.htm"
+date_checked = "2026-12-17"
+status = "verified"
+derivation = "1 - 33.17/47.39 = 0.3001, rounded to 0.30"
+note = "Benefits are a SHARE OF TOTAL compensation. Load the wage by dividing by (1 - 0.30) = 1.4286, not by multiplying by 1.30. Multiplying by 1.30 gives $10,739 a month instead of $11,801 and understates the staff line by 9.0%."
+
+# ---------------------------------------------------------------------------
+# The rental market: what a GPU-hour costs if you rent it.
+# ---------------------------------------------------------------------------
+[market.h100_on_demand.aws_p5]
+value = 6.88
+unit = "USD per GPU-hour"
+source = "AWS EC2 On-Demand, us-east-1, Linux: p5.4xlarge (1x H100) $6.8800/hr and p5.48xlarge (8x H100) $55.0400/hr, the same $6.88 per GPU-hour. Price map published 2026-12-17T00:26:33Z."
+url = "https://b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/USD/current/ec2-ondemand-without-sec-sel/US%20East%20(N.%20Virginia)/Linux/index.json"
+date_checked = "2026-12-17"
+status = "verified"
+note = "Unchanged from the 2026-12-08 read behind the published table: the 2.70x multiple is stable."
+
+[market.h100_on_demand.azure_nc40ads_h100_v5]
+value = 6.98
+unit = "USD per GPU-hour"
+source = "Azure Retail Prices API, eastus, Linux, Standard_NC40ads_H100_v5, Consumption: $6.98/hr (spot $1.56003/hr, low priority $3.528/hr), effectiveStartDate 2024-03-01."
+url = "https://prices.azure.com/api/retail/prices?$filter=armRegionName%20eq%20%27eastus%27%20and%20serviceName%20eq%20%27Virtual%20Machines%27%20and%20armSkuName%20eq%20%27Standard_NC40ads_H100_v5%27"
+date_checked = "2026-12-17"
+status = "verified"
+
+[market.h100_on_demand.gcp_a3]
+value = 11.06
+unit = "USD per GPU-hour"
+source = '''GCP A3 (a3-highgpu-8g, 8x H100) on-demand, per GPU: $11.06. Quoted in the published table (rates checked 2026-12-08).'''
+url = "https://cloud.google.com/compute/gpus-pricing"
+date_checked = "2026-12-17"
+status = "cited"
+note = "Not re-fetched: the page is JS-rendered and the Cloud Billing price-list JSON that used to expose this row returned HTTP 404 on 2026-12-17. Region and SKU dependent; treat as cited, not verified."
+
+[market.h100_on_demand.runpod_community]
+value = 1.99
+unit = "USD per GPU-hour"
+source = '''Published range: "RunPod (Community, PCIe) 1.99-2.89". The model uses the floor.'''
+url = "https://www.runpod.io/pricing"
+date_checked = "2026-12-17"
+status = "cited"
+note = "The floor of the whole market and the reason the model prints U* against $1.99 as well as $2.55."
+
+[market.h100_on_demand.lambda_single_gpu]
+value = 4.89
+unit = "USD per GPU-hour"
+source = '''Published rate: "Lambda (single-GPU SXM) 4.89".'''
+url = "https://www.lambdalabs.com/service/gpu-cloud"
+date_checked = "2026-12-17"
+status = "cited"
+
+[market.h100_on_demand.akash_floor]
+value = 2.55
+unit = "USD per GPU-hour"
+source = "Akash GPU price feed: H100 80GB SXM5 min $2.55, median $2.56, max $3.16, weighted average $2.73 across 56 listed cards (8 available at read time)."
+url = "https://console-api.akash.network/v1/gpu-prices"
+date_checked = "2026-12-17"
+status = "verified"
+note = "The baseline for every multiple in `regress`: AWS 2.70x, Azure 2.74x, GCP 4.34x. Still exactly $2.55 at the live read."
+
+[market.h100_on_demand.akash_median]
+value = 2.56
+unit = "USD per GPU-hour"
+source = "Akash GPU price feed: H100 80GB SXM5 median $2.56."
+url = "https://console-api.akash.network/v1/gpu-prices"
+date_checked = "2026-12-17"
+status = "verified"
+
+[market.h100_on_demand.market_median]
+value = 3.72
+unit = "USD per GPU-hour"
+source = '''Published figure: "the market median around $3.72 across 53 tracked providers" (rates checked 2026-12-08).'''
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "published"
+note = "DRIFT RECORDED, NOT ADOPTED. The same page read $3.59 at 09:52 UTC and $3.66 at 17:26 UTC on 2026-12-17, so the median moves during the day and moved -$0.06 between two reads nine hours apart. The default stays at the published $3.72 so the cost-index column of the article stays reproducible. The 2.70x/2.74x/4.34x multiples do not depend on this value: they are ratios to the $2.55 Akash floor."
+
+[[market.h100_on_demand.market_median.history]]
+date = "2026-12-08"
+value = 3.72
+source = "Published table, 53 tracked providers (Akash December 2026 price survey, which cites GetDeploying's median)"
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+
+[[market.h100_on_demand.market_median.history]]
+date = "2026-12-17T09:52Z"
+value = 3.59
+source = "Rebuild re-check of GetDeploying's H100 page: 67 providers, 496 price points"
+url = "https://getdeploying.com/gpus/nvidia-h100"
+
+[[market.h100_on_demand.market_median.history]]
+date = "2026-12-17T17:26Z"
+value = 3.66
+source = "This rebuild's live re-check: 67 providers, 501 price points, page says 'updated 7 minutes ago' (coverage count drifts between reads: 497 at the next one)"
+url = "https://getdeploying.com/gpus/nvidia-h100"
+
+# ---------------------------------------------------------------------------
+# Published numbers this model must reproduce (the acceptance ledger).
+# THE 30 kW QUESTION -- power and space per GPU-hour at 30.6 kW IT load.
+# ---------------------------------------------------------------------------
+[published.kw.it_load]
+value = 30.6
+unit = "kW"
+tolerance = 0.005
+source = '''"three systems, 24 H100s, 30.6 kW"'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.kw.facility_load]
+value = 45.9
+unit = "kW"
+tolerance = 0.005
+source = '''"you are really buying 46 kW of facility load" (45.9 kW before rounding)'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.kw.kwh_month]
+value = 33507
+unit = "kWh per month"
+tolerance = 0.5
+source = '''"33,507 kWh x $0.1427"'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.kw.energy_month]
+value = 4781
+unit = "USD per month"
+tolerance = 0.5
+source = '''"the electricity alone is about $4,800 a month" with 33,507 kWh x $0.1427 = $4,781.45 stated in the arithmetic'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.kw.total_rent_low]
+value = 9371
+unit = "USD per month"
+tolerance = 0.5
+source = '''"$9,400-$12,400 a month" low rung at $150/kW-month (9,371.45)'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.kw.total_rent_mid]
+value = 10901
+unit = "USD per month"
+tolerance = 0.5
+source = "Mid rung at $200/kW-month ($10,901.45), inside the published $9,400-$12,400 range"
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.kw.total_rent_high]
+value = 12431
+unit = "USD per month"
+tolerance = 0.5
+source = '''"$9,400-$12,400 a month" high rung at $250/kW-month (12,431.45)'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.kw.floor_rate_100pct]
+value = 0.53
+unit = "USD per GPU-hour"
+tolerance = 0.005
+source = '''"$0.53-$0.71 per GPU-hour at perfect utilisation" low end = $150/kW-month rung'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.kw.floor_rate_20pct]
+value = 2.67
+unit = "USD per GPU-hour"
+tolerance = 0.005
+source = '''"$2.67-$3.55 at 20%" low end = $150/kW-month rung'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.kw.utilisation_floor_low]
+value = 0.21
+unit = "utilisation"
+tolerance = 0.005
+source = '''"below roughly 21-28% utilisation: rent" low end, against $2.55 at $150/kW-month'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.kw.utilisation_floor_high]
+value = 0.28
+unit = "utilisation"
+tolerance = 0.005
+source = '''"below roughly 21-28% utilisation: rent" high end, against $2.55 at $250/kW-month'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.kw.utilisation_floor_199_low]
+value = 0.27
+unit = "utilisation"
+tolerance = 0.005
+source = '''"The entire in-house-versus-rented decision flips between 21% and 36% utilisation" -- low end, against $1.99 at $150/kW-month'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.kw.utilisation_floor_199_high]
+value = 0.36
+unit = "utilisation"
+tolerance = 0.005
+source = '''"flips between 21% and 36% utilisation" -- high end, against $1.99 at $250/kW-month'''
+url = "https://blulama.com/the-30-kw-question/"
+date_checked = "2026-12-17"
+status = "published"
+
+# WHY YOUR INFERENCE BILL HAS NOTHING TO DO WITH GPU PRICE -- break-even multiples.
+[published.mult.aws]
+value = 2.70
+unit = "x"
+tolerance = 0.005
+source = '''"AWS P5 at $6.88 needs 2.70x the throughput to match it per token"'''
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.mult.azure]
+value = 2.74
+unit = "x"
+tolerance = 0.005
+source = '''"Azure NC H100 v5 at $6.98 needs 2.74x"'''
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.mult.gcp]
+value = 4.34
+unit = "x"
+tolerance = 0.005
+source = '''"GCP A3 at $11.06 needs 4.34x"'''
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "published"
+
+# The cost-index column of the same post: $/GPU-hour divided by the $3.72 median.
+[published.index.runpod_low]
+value = 0.53
+unit = "x market median"
+tolerance = 0.005
+source = '''Cost-index table, RunPod row at 1.0x throughput: "0.53"'''
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.index.akash]
+value = 0.69
+unit = "x market median"
+tolerance = 0.005
+source = '''Cost-index table, Akash row at 1.0x throughput: "0.69"'''
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.index.lambda]
+value = 1.31
+unit = "x market median"
+tolerance = 0.005
+source = '''Cost-index table, Lambda row at 1.0x throughput: "1.31"'''
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.index.aws]
+value = 1.85
+unit = "x market median"
+tolerance = 0.005
+source = '''Cost-index table, AWS P5 row at 1.0x throughput: "1.85"'''
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.index.azure]
+value = 1.88
+unit = "x market median"
+tolerance = 0.005
+source = '''Cost-index table, Azure row at 1.0x throughput: "1.88"'''
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "published"
+
+[published.index.gcp]
+value = 2.97
+unit = "x market median"
+tolerance = 0.005
+source = '''Cost-index table, GCP A3 row at 1.0x throughput: "2.97"'''
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "published"
+
+# ---------------------------------------------------------------------------
+# Post 06's own numbers: the full-TCO scope and the industrial-power run.
+# These are the checks that the extension (not just the reproduction) is stable.
+# ---------------------------------------------------------------------------
+[post06.tco_total]
+value = 40553
+unit = "USD per month"
+tolerance = 1.0
+source = "Post 06 model output, 2026-12-17: electricity 4,781 + space 6,120 + depreciation 17,850 + network/storage 0 + staff 11,801 = 40,552.64."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.tco_electricity]
+value = 4781
+unit = "USD per month"
+tolerance = 0.5
+source = "Post 06 model output, 2026-12-17: facility floor electricity at 33,507 kWh x $0.1427."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.tco_space]
+value = 6120
+unit = "USD per month"
+tolerance = 0.5
+source = "Post 06 model output, 2026-12-17: 30.6 kW x $200/kW-month = 6,120."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.tco_depreciation]
+value = 17850
+unit = "USD per month"
+tolerance = 0.5
+source = "Post 06 model output, 2026-12-17: 24 GPUs x $35,700 / 48 months = 17,850."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.tco_staff]
+value = 11801
+unit = "USD per month"
+tolerance = 1.0
+source = "Post 06 model output, 2026-12-17: $99,130 / 0.7 / 12 = 11,801.19 (benefits are a share of total compensation: divide, don't multiply)."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.gpu_hour_100]
+value = 2.31
+unit = "USD per GPU-hour sold"
+tolerance = 0.005
+source = "Post 06 model output, 2026-12-17: full TCO / (24 x 730 h) at 100% utilisation."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.gpu_hour_50]
+value = 4.63
+unit = "USD per GPU-hour sold"
+tolerance = 0.005
+source = "Post 06 model output, 2026-12-17: full TCO / (24 x 730 h) at 50% utilisation."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.gpu_hour_30]
+value = 7.72
+unit = "USD per GPU-hour sold"
+tolerance = 0.005
+source = "Post 06 model output, 2026-12-17: full TCO / (24 x 730 h) at 30% utilisation."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.gpu_hour_20]
+value = 11.57
+unit = "USD per GPU-hour sold"
+tolerance = 0.005
+source = "Post 06 model output, 2026-12-17: full TCO / (24 x 730 h) at 20% utilisation."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.u_full_255]
+value = 0.908
+unit = "utilisation"
+tolerance = 0.005
+source = "Post 06 model output, 2026-12-17: full-TCO U* against $2.55/GPU-hr = 90.8%."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.u_full_372]
+value = 0.622
+unit = "utilisation"
+tolerance = 0.005
+source = "Post 06 model output, 2026-12-17: full-TCO U* against $3.72 = 62.2%."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.u_full_688]
+value = 0.336
+unit = "utilisation"
+tolerance = 0.005
+source = "Post 06 model output, 2026-12-17: full-TCO U* against $6.88 = 33.6%."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.u_facility_255]
+value = 0.244
+unit = "utilisation"
+tolerance = 0.005
+source = "Post 06 model output, 2026-12-17: facility-floor U* at $200/kW-month against $2.55 = 24.4% (inside the published 21-28% bracket)."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+[post06.u_full_255_industrial]
+value = 0.872
+unit = "utilisation"
+tolerance = 0.005
+source = "Post 06 model output, 2026-12-17: full-TCO U* against $2.55 with EIA industrial 9.52 cents/kWh = 87.2%, vs 90.8% on commercial 14.27."
+url = "local:METHODOLOGY.md#verification-ledger"
+date_checked = "2026-12-17"
+status = "published"
+
+# ---------------------------------------------------------------------------
+# The per-token demo: the unit-wiring trap needs its own cited inputs.
+# ---------------------------------------------------------------------------
+[units.output_price_per_mtok]
+value = 0.61
+unit = "USD per 1M output tokens"
+source = '''Published per-token price used in the unit-wiring example: "$0.61 per 1M tokens" (Why your inference bill has nothing to do with GPU price).'''
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "published"
+note = "The low end of the published $0.61-$1.06 range for the same node."
+
+[units.node_hourly_rate_8x_b200]
+value = 53.52
+unit = "USD per 8-GPU node-hour"
+source = "8x B200 node rate used in the published node-vs-GPU wiring example ($53.52/hour), carried over from the A2 serving measurement."
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "cited"
+
+[units.throughput_server_limit]
+value = 87444
+unit = "output tokens per second"
+source = "Measured 8x B200, gpt-oss-120b throughput under the Server latency limit: 87,444 tok/s."
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "cited"
+
+[units.throughput_interactive_limit]
+value = 13155
+unit = "output tokens per second"
+source = "Measured 8x B200, gpt-oss-120b throughput under the Interactive latency limit: 13,155 tok/s."
+url = "https://blulama.com/inference-bill-vs-gpu-price/"
+date_checked = "2026-12-17"
+status = "cited"
