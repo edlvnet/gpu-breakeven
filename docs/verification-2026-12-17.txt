@@ -1,0 +1,305 @@
+gpu-breakeven -- verification transcript
+generated: 2026-12-17T17:35:18Z on hulinux (Linux 7.0.0-48-generic)
+python:   3.14.9
+repo:     /home/edlvnet/projects/gpu-breakeven
+
+=== git log --oneline ===
+3aa0529 chore(tools): live source re-check that reports drift instead of adopting it
+1ac7b8d docs: formulas, sensitivity result and the verification ledger
+e6e1e51 test: 214 tests, including the 16-target acceptance ledger
+fcad269 feat(cli): report, regress, sensitivity, calc, per-token, dump
+d6a1398 feat(sensitivity): which input moves the break-even answer most
+6eca10a feat(model): facility floor and full TCO in one footprint; unit wiring kept honest
+c596685 feat(assumptions): every default carries a source, a url and the date it was checked
+55fbf2c chore: scaffold the break-even repo
+
+=== git status --short (empty means clean) ===
+
+=== git remote -v (empty: nothing pushed) ===
+
+=== tracked files ===
+.gitignore
+METHODOLOGY.md
+Makefile
+README.md
+assumptions.toml
+gpu_breakeven/__init__.py
+gpu_breakeven/__main__.py
+gpu_breakeven/assumptions.py
+gpu_breakeven/cli.py
+gpu_breakeven/model.py
+gpu_breakeven/regressions.py
+gpu_breakeven/report.py
+gpu_breakeven/scenario.py
+gpu_breakeven/sensitivity.py
+gpu_breakeven/units.py
+tests/__init__.py
+tests/support.py
+tests/test_assumptions.py
+tests/test_cli.py
+tests/test_model.py
+tests/test_regressions.py
+tests/test_scopes.py
+tests/test_sensitivity.py
+tests/test_units.py
+tools/refresh_sources.py
+
+=== python3 -m unittest discover -s tests -t . ===
+......................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 214 tests in 0.166s
+
+OK
+
+=== make regress ===
+Blulama -- on-prem vs cloud GPU break-even
+assumptions: /home/edlvnet/projects/gpu-breakeven/assumptions.toml (schema 1, updated 2026-12-17)
+regression: recompute what we already published
+--------------------------------------------------------------------------------------------
+target                         published       model    delta    tol
+-----------------------------  ---------  ----------  -------  -----  ----
+throughput_multiple_aws              2.7      2.6980  -0.0020  0.005  PASS
+throughput_multiple_azure           2.74      2.7373  -0.0027  0.005  PASS
+throughput_multiple_gcp             4.34      4.3373  -0.0027  0.005  PASS
+kw.it_load                          30.6     30.6000  -0.0000  0.005  PASS
+kw.facility_load                    45.9     45.9000  +0.0000  0.005  PASS
+kw.kwh_month                       33507  33507.0000  +0.0000    0.5  PASS
+kw.energy_month                     4781   4781.4489  +0.4489    0.5  PASS
+kw.total_rent150                    9371   9371.4489  +0.4489    0.5  PASS
+kw.total_rent200                   10901  10901.4489  +0.4489    0.5  PASS
+kw.total_rent250                   12431  12431.4489  +0.4489    0.5  PASS
+kw.floor_rate_100pct                0.53      0.5349  +0.0049  0.005  PASS
+kw.floor_rate_20pct                 2.67      2.6745  +0.0045  0.005  PASS
+kw.utilisation_floor_low            0.21      0.2098  -0.0002  0.005  PASS
+kw.utilisation_floor_high           0.28      0.2783  -0.0017  0.005  PASS
+kw.utilisation_floor_199_low        0.27      0.2688  -0.0012  0.005  PASS
+kw.utilisation_floor_199_high       0.36      0.3566  -0.0034  0.005  PASS
+
+16/16 regressions reproduced from cited inputs.
+
+=== make regress --all (supplementary checks) ===
+Blulama -- on-prem vs cloud GPU break-even
+assumptions: /home/edlvnet/projects/gpu-breakeven/assumptions.toml (schema 1, updated 2026-12-17)
+regression: recompute what we already published
+--------------------------------------------------------------------------------------------
+target                         published       model    delta    tol
+-----------------------------  ---------  ----------  -------  -----  ----
+throughput_multiple_aws              2.7      2.6980  -0.0020  0.005  PASS
+throughput_multiple_azure           2.74      2.7373  -0.0027  0.005  PASS
+throughput_multiple_gcp             4.34      4.3373  -0.0027  0.005  PASS
+kw.it_load                          30.6     30.6000  -0.0000  0.005  PASS
+kw.facility_load                    45.9     45.9000  +0.0000  0.005  PASS
+kw.kwh_month                       33507  33507.0000  +0.0000    0.5  PASS
+kw.energy_month                     4781   4781.4489  +0.4489    0.5  PASS
+kw.total_rent150                    9371   9371.4489  +0.4489    0.5  PASS
+kw.total_rent200                   10901  10901.4489  +0.4489    0.5  PASS
+kw.total_rent250                   12431  12431.4489  +0.4489    0.5  PASS
+kw.floor_rate_100pct                0.53      0.5349  +0.0049  0.005  PASS
+kw.floor_rate_20pct                 2.67      2.6745  +0.0045  0.005  PASS
+kw.utilisation_floor_low            0.21      0.2098  -0.0002  0.005  PASS
+kw.utilisation_floor_high           0.28      0.2783  -0.0017  0.005  PASS
+kw.utilisation_floor_199_low        0.27      0.2688  -0.0012  0.005  PASS
+kw.utilisation_floor_199_high       0.36      0.3566  -0.0034  0.005  PASS
+
+16/16 regressions reproduced from cited inputs.
+
+Blulama -- on-prem vs cloud GPU break-even
+assumptions: /home/edlvnet/projects/gpu-breakeven/assumptions.toml (schema 1, updated 2026-12-17)
+supplementary: the extension (full TCO, two scopes, industrial power, cost index)
+--------------------------------------------------------------------------------------------
+target                       published       model    delta    tol
+---------------------------  ---------  ----------  -------  -----  ----
+tco.total                        40553  40552.6394  -0.3606      1  PASS
+tco.electricity                   4781   4781.4489  +0.4489    0.5  PASS
+tco.space                         6120   6120.0000  +0.0000    0.5  PASS
+tco.depreciation                 17850  17850.0000  +0.0000    0.5  PASS
+tco.staff                        11801  11801.1905  +0.1905      1  PASS
+tco.gpu_hour_100pct               2.31      2.3146  +0.0046  0.005  PASS
+tco.gpu_hour_50pct                4.63      4.6293  -0.0007  0.005  PASS
+tco.gpu_hour_30pct                7.72      7.7155  -0.0045  0.005  PASS
+tco.gpu_hour_20pct               11.57     11.5732  +0.0032  0.005  PASS
+scope2.u_full_255                0.908      0.9077  -0.0003  0.005  PASS
+scope2.u_full_372                0.622      0.6222  +0.0002  0.005  PASS
+scope2.u_full_688                0.336      0.3364  +0.0004  0.005  PASS
+scope2.u_facility_255            0.244      0.2440  +0.0000  0.005  PASS
+power.u_full_255_industrial      0.872      0.8721  +0.0001  0.005  PASS
+index.runpod_low                  0.53      0.5349  +0.0049  0.005  PASS
+index.akash                       0.69      0.6855  -0.0045  0.005  PASS
+index.lambda                      1.31      1.3145  +0.0045  0.005  PASS
+index.aws                         1.85      1.8495  -0.0005  0.005  PASS
+index.azure                       1.88      1.8763  -0.0037  0.005  PASS
+index.gcp                         2.97      2.9731  +0.0031  0.005  PASS
+
+20/20 supplementary checks reproduced.
+
+=== make report ===
+Blulama -- on-prem vs cloud GPU break-even
+assumptions: /home/edlvnet/projects/gpu-breakeven/assumptions.toml (schema 1, updated 2026-12-17)
+
+footprint   3 systems x 8 GPU = 24 GPU | 10.2 kW/system | PUE 1.5 | 730 h/month
+            IT load 30.6 kW -> facility 45.9 kW -> 33,507 kWh/month
+            capex $856,800 (24 x $35,700) over 48 months
+room terms  commercial average 14.27 c/kWh | colo $200/kW-month | 1 provisioned kW per IT kW
+staff       1 FTE x $99,130 / (1 - 0.30) / 12 = $11,801.19/month
+
+TWO SCOPES, ONE FOOTPRINT -- the same 24 GPUs, two definitions of cost
+scope                           electricity      space  depreciation  network/storage       staff  total/month
+------------------------------  -----------  ---------  ------------  ---------------  ----------  -----------
+facility floor (power + space)    $4,781.45  $6,120.00         $0.00     0 (unpriced)       $0.00   $10,901.45
+full TCO (+ capex + staff)        $4,781.45  $6,120.00    $17,850.00     0 (unpriced)  $11,801.19   $40,552.64
+
+break-even utilisation U* -- the share of the month you must sell
+scope           U* at $2.55/GPU-hr  cost per GPU-hour at 100%
+--------------  ------------------  -------------------------
+facility floor               24.4%                      $0.62
+full TCO                     90.8%                      $2.31
+
+the gap, in one line: facility floor 24.4% -> full TCO 90.8% = +66.4 points of break-even utilisation on the same footprint
+  $29,651 of the $40,553 monthly stack is not in the room: depreciation $17,850 (44% of monthly cost) and staff $11,801 (29%).
+  electricity is $4,781 (12%) and worth 10.7 points of U*. It arrives before the first customer; it does not decide the answer.
+
+$/GPU-hour sold (24 GPU x 730 h = 17,520 GPU-hours/month)
+utilisation  GPU-hours sold  facility floor  full TCO
+-----------  --------------  --------------  --------
+100%                 17,520           $0.62     $2.31
+50%                   8,760           $1.24     $4.63
+30%                   5,256           $2.07     $7.72
+20%                   3,504           $3.11    $11.57
+
+break-even against the published rental ladder (U* at each offer's price)
+offer                    $/GPU-hr  facility floor U*  full TCO U*
+-----------------------  --------  -----------------  -----------
+RunPod community (PCIe)     $1.99              31.3%        never
+Akash H100 floor            $2.55              24.4%        90.8%
+Akash H100 median           $2.56              24.3%        90.4%
+Lambda single-GPU SXM       $4.89              12.7%        47.3%
+AWS p5                      $6.88               9.0%        33.6%
+Azure NC40ads H100 v5       $6.98               8.9%        33.2%
+GCP A3                     $11.06               5.6%        20.9%
+  never = the full-TCO answer needs more than 100% of the GPU-hours that exist: renting wins at any utilisation.
+
+reading: the facility floor answers 'what does the room cost per GPU-hour'. The full TCO answers
+'what does owning cost per GPU-hour'. Post 06's argument is the distance between those two rows.
+
+=== make sensitivity ===
+Blulama -- on-prem vs cloud GPU break-even
+assumptions: /home/edlvnet/projects/gpu-breakeven/assumptions.toml (schema 1, updated 2026-12-17)
+
+sensitivity of U* (break-even utilisation) at $2.55/GPU-hr, full TCO scope
+driver                         -20%    base    +20%   swing  elast
+---------------------------  ------  ------  ------  ------  -----
+Hours per month              1.1079  0.9077  0.7743  0.3336  -0.88
+Refresh horizon              1.0076  0.9077  0.8411  0.1665  -0.44
+GPU capex                    0.8278  0.9077  0.9876  0.1598  +0.44
+Staff wage                   0.8549  0.9077  0.9605  0.1057  +0.29
+Colo rent                    0.8803  0.9077  0.9351  0.0548  +0.15
+Redundancy (provisioned kW)  0.8803  0.9077  0.9351  0.0548  +0.15
+Electricity price            0.8863  0.9077  0.9291  0.0428  +0.12
+PUE                          0.8863  0.9077  0.9291  0.0428  +0.12
+
+pinned at zero, so not testable as a percentage:
+  * Network + storage capex (hardware.network_storage_capex_per_gpu) -- ships at 0 (unpriced); cannot be moved by a percentage
+
+most sensitive decision input: Refresh horizon (-0.44). A 20% move either way swings U* from 100.8% to 84.1%.
+calendar convention ranks first overall (Hours per month: 110.8%..77.4%), but nobody negotiates the length of a month.
+
+=== make calc-power ===
+Blulama -- on-prem vs cloud GPU break-even
+assumptions: /home/edlvnet/projects/gpu-breakeven/assumptions.toml (schema 1, updated 2026-12-17)
+overrides: power=industrial at 0.0952 USD/kWh
+
+footprint   3 systems x 8 GPU = 24 GPU | 10.2 kW/system | PUE 1.5 | 730 h/month
+            IT load 30.6 kW -> facility 45.9 kW -> 33,507 kWh/month
+            capex $856,800 (24 x $35,700) over 48 months
+room terms  industrial average 9.52 c/kWh | colo $200/kW-month | 1 provisioned kW per IT kW
+staff       1 FTE x $99,130 / (1 - 0.30) / 12 = $11,801.19/month
+
+scope           electricity      space  depreciation       staff  total/month  U* at $2.55
+--------------  -----------  ---------  ------------  ----------  -----------  -----------
+facility floor    $3,189.87  $6,120.00         $0.00       $0.00    $9,309.87        20.8%
+full TCO          $3,189.87  $6,120.00    $17,850.00  $11,801.19   $38,961.06        87.2%
+
+$/GPU-hour sold, full TCO
+utilisation  full TCO
+-----------  --------
+100%            $2.22
+50%             $4.45
+30%             $7.41
+20%            $11.12
+
+power profile comparison -- the EIA series does the work, not the hardware
+power profile       EIA Table 5.6.A, U.S. Total, Sep 2026  electricity/month  facility U*  full U* at $2.55
+------------------  -------------------------------------  -----------------  -----------  ----------------
+commercial average                            14.27 c/kWh          $4,781.45        24.4%             90.8%
+industrial average                             9.52 c/kWh          $3,189.87        20.8%          87.2% <-
+
+  commercial 14.27 c/kWh -> U* 90.8% | industrial 9.52 c/kWh -> U* 87.2% | gap 3.6 points
+  a colo tenant sees a blended/commercial tariff; a self-build in an industrial park may not. Post 06 must name the series it quotes.
+
+=== make per-token ===
+Blulama -- on-prem vs cloud GPU break-even
+assumptions: /home/edlvnet/projects/gpu-breakeven/assumptions.toml (schema 1, updated 2026-12-17)
+--------------------------------------------------------------------------------------------
+unit wiring: $/1M tokens is not $/1,000 queries
+--------------------------------------------------------------------------------------------
+tokens/query  $/1M tokens    $/query  $/1,000 queries  error if substituted
+------------  -----------  ---------  ---------------  --------------------
+200                 $0.61  $0.000122          $0.1220                  x0.2
+500                 $0.61  $0.000305          $0.3050                  x0.5
+1,000               $0.61  $0.000610          $0.6100                    x1
+2,000               $0.61  $0.001220          $1.2200                    x2
+4,000               $0.61  $0.002440          $2.4400                    x4
+
+The two columns coincide at exactly 1,000 tokens/query, which is why the bug
+survives review. At 4,000 tokens/query a model that substitutes one for the
+other understates the API bill by 4x and makes owning look better than it is.
+
+8x B200, gpt-oss-120b, Server limit       87,444 tok/s  -> $0.17/1M output tokens (node rate $53.52/hr)
+8x B200, gpt-oss-120b, Interactive limit  13,155 tok/s  -> $1.13/1M output tokens (node rate $53.52/hr)
+
+same trap one level up: a per-GPU rate over whole-node throughput understates by 8x on an 8-GPU node.
+
+=== make dump --drift ===
+Blulama -- on-prem vs cloud GPU break-even
+assumptions: /home/edlvnet/projects/gpu-breakeven/assumptions.toml (schema 1, updated 2026-12-17)
+
+1 cited assumptions (drifted only)
+
+market.h100_on_demand.market_median = 3.72 USD per GPU-hour
+  status       published  (checked 2026-12-17)
+  source       Published figure: "the market median around $3.72 across 53 tracked providers" (rates checked 2026-12-08).
+  url          https://blulama.com/inference-bill-vs-gpu-price/
+  note         DRIFT RECORDED, NOT ADOPTED. The same page read $3.59 at 09:52 UTC and $3.66 at 17:26 UTC on 2026-12-17, so the median moves during the day and moved -$0.06 between two reads nine hours apart. The default stays at the published $3.72 so the cost-index column of the article stays reproducible. The 2.70x/2.74x/4.34x multiples do not depend on this value: they are ratios to the $2.55 Akash floor.
+  drift default 2026-12-08  3.72  Published table, 53 tracked providers (Akash December 2026 price survey, which cites GetDeploying's median)
+  drift moved   2026-12-17T09:52Z  3.59  Rebuild re-check of GetDeploying's H100 page: 67 providers, 496 price points
+  drift moved   2026-12-17T17:26Z  3.66  This rebuild's live re-check: 67 providers, 501 price points, page says 'updated 7 minutes ago' (coverage count drifts between reads: 497 at the next one)
+
+=== clean clone on this host ===
+$ make regress   (exit 0)
+980  -0.0020  0.005  PASS
+throughput_multiple_azure           2.74      2.7373  -0.0027  0.005  PASS
+throughput_multiple_gcp             4.34      4.3373  -0.0027  0.005  PASS
+kw.it_load                          30.6     30.6000  -0.0000  0.005  PASS
+kw.facility_load                    45.9     45.9000  +0.0000  0.005  PASS
+kw.kwh_month                       33507  33507.0000  +0.0000    0.5  PASS
+kw.energy_month                     4781   4781.4489  +0.4489    0.5  PASS
+kw.total_rent150                    9371   9371.4489  +0.4489    0.5  PASS
+kw.total_rent200                   10901  10901.4489  +0.4489    0.5  PASS
+kw.total_rent250                   12431  12431.4489  +0.4489    0.5  PASS
+kw.floor_rate_100pct                0.53      0.5349  +0.0049  0.005  PASS
+kw.floor_rate_20pct                 2.67      2.6745  +0.0045  0.005  PASS
+kw.utilisation_floor_low            0.21      0.2098  -0.0002  0.005  PASS
+kw.utilisation_floor_high           0.28      0.2783  -0.0017  0.005  PASS
+kw.utilisation_floor_199_low        0.27      0.2688  -0.0012  0.005  PASS
+kw.utilisation_floor_199_high       0.36      0.3566  -0.0034  0.005  PASS
+
+16/16 regressions reproduced from cited inputs.
+$ make test      (exit 0)
+y) ... ok
+test_substitution_error_is_one_at_the_coincidence (tests.test_units.TestPerThousandQueries.test_substitution_error_is_one_at_the_coincidence) ... ok
+test_substitution_understates_by_four_at_4000 (tests.test_units.TestPerThousandQueries.test_substitution_understates_by_four_at_4000) ... ok
+
+----------------------------------------------------------------------
+Ran 214 tests in 0.174s
+
+OK
