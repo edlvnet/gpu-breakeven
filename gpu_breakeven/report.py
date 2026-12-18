@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 import sys
 from io import StringIO
+from pathlib import Path
 from typing import Iterable, TextIO
 
-from .assumptions import Assumptions
+from .assumptions import REPO_ROOT, Assumptions
 from .model import NETWORK_STORAGE_UNPRICED, Scope
 from . import sensitivity as sens
 from .scenario import Scenario, ladder
@@ -55,8 +56,21 @@ def never_or_pct(value: float, decimals: int = 1) -> str:
     return pct(value, decimals)
 
 
+def display_path(path) -> str:
+    """The assumptions file as a reader sees it: relative inside the repo.
+
+    Transcripts in docs/ are regenerated on other machines, so an absolute
+    ``/home/<someone>/...`` path in the header would make every run differ.
+    """
+    p = Path(path)
+    try:
+        return str(p.resolve().relative_to(REPO_ROOT))
+    except (ValueError, OSError):
+        return str(p)
+
+
 def _header(a: Assumptions, scenario: Scenario | None = None, title: str = "") -> list[str]:
-    path = a.path or "<in-memory>"
+    path = display_path(a.path) if a.path else "<in-memory>"
     schema = a.meta.get("schema", "?")
     updated = a.meta.get("updated", "?")
     lines = ["Blulama -- on-prem vs cloud GPU break-even"]
@@ -465,6 +479,7 @@ def render_regressions(
     out: TextIO | None = None,
     title: str = "regression: recompute what we already published",
     counted: bool = True,
+    label: str = "regressions",
 ) -> bool:
     out = out or sys.stdout
     lines = _header(a)
@@ -491,7 +506,7 @@ def render_regressions(
     passed = sum(1 for r in regs if r.passed)
     lines.append("")
     if counted:
-        lines.append(f"{passed}/{len(regs)} regressions reproduced from cited inputs.")
+        lines.append(f"{passed}/{len(regs)} {label} reproduced from cited inputs.")
     else:
         lines.append(f"{passed}/{len(regs)} supplementary checks reproduced.")
     if passed != len(regs):

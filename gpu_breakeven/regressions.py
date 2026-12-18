@@ -137,6 +137,17 @@ def supplementary(a: Assumptions, scenario: Scenario | None = None) -> list[Regr
     return [_reg(a, key, target, fn()) for key, target, fn in checks]
 
 
+def this_article(a: Assumptions, scenario: Scenario | None = None) -> list[Regression]:
+    """The numbers *this* article publishes, counted by ``make regress``.
+
+    ``reported()`` above covers the two earlier posts. This set is the one the
+    footnote in the article promises: 40,553 / 90.8% / 24.4% and the rest are
+    recomputed on every run, so editing ``assumptions.toml`` cannot move the
+    headline while ``regress`` stays green.
+    """
+    return [reg for reg in supplementary(a, scenario) if reg.key.startswith("post06.")]
+
+
 def run(
     a: Assumptions,
     scenario: Scenario | None = None,
@@ -146,7 +157,24 @@ def run(
     out = out or sys.stdout
     scenario = scenario or build(a)
     primary = reported(a, scenario)
-    ok = render_regressions(primary, a, out=out)
+    ok = render_regressions(
+        primary,
+        a,
+        out=out,
+        title="the two earlier posts: The 30 kW question + the inference bill",
+    )
+    own = this_article(a, scenario)
+    print("", file=out)
+    ok = render_regressions(
+        own,
+        a,
+        out=out,
+        title="this article: full TCO, two scopes, the per-GPU-hour ladder, industrial power",
+        label="this article's published targets",
+    ) and ok
+    print("", file=out)
+    total, passed = len(primary) + len(own), sum(r.passed for r in primary) + sum(r.passed for r in own)
+    print(f"regress: {passed}/{total} targets reproduced from cited inputs.", file=out)
     if show_all:
         extra = supplementary(a, scenario)
         print("", file=out)

@@ -69,8 +69,18 @@ class TestRegress(unittest.TestCase):
 
     def test_every_row_says_pass(self):
         _, text, _ = run_cli("regress")
-        self.assertEqual(text.count("PASS"), 16)
+        self.assertEqual(text.count("PASS"), 30)
         self.assertNotIn("FAIL", text)
+
+    def test_counts_this_articles_numbers_too(self):
+        _, text, _ = run_cli("regress")
+        self.assertIn("14/14 this article's published targets reproduced from cited inputs.", text)
+        self.assertIn("regress: 30/30 targets reproduced from cited inputs.", text)
+
+    def test_this_articles_headline_is_in_the_ledger(self):
+        _, text, _ = run_cli("regress")
+        for target in ("tco.total", "scope2.u_full_255", "scope2.u_facility_255", "tco.gpu_hour_20pct"):
+            self.assertIn(target, text)
 
     def test_all_flag_adds_the_supplementary_block(self):
         code, text, err = run_cli("regress", "--all")

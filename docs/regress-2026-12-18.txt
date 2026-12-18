@@ -1,0 +1,56 @@
+gpu-breakeven -- regress transcript
+generated: 2026-12-18T19:41:38Z on hulinux (Linux 7.0.0-48-generic)
+python:   3.14.9
+repo:     .  (paths below are relative to the repository root)
+
+=== make regress ===
+python3 -m gpu_breakeven regress
+Blulama -- on-prem vs cloud GPU break-even
+assumptions: assumptions.toml (schema 1, updated 2026-12-17)
+the two earlier posts: The 30 kW question + the inference bill
+--------------------------------------------------------------------------------------------
+target                         published       model    delta    tol
+-----------------------------  ---------  ----------  -------  -----  ----
+throughput_multiple_aws              2.7      2.6980  -0.0020  0.005  PASS
+throughput_multiple_azure           2.74      2.7373  -0.0027  0.005  PASS
+throughput_multiple_gcp             4.34      4.3373  -0.0027  0.005  PASS
+kw.it_load                          30.6     30.6000  -0.0000  0.005  PASS
+kw.facility_load                    45.9     45.9000  +0.0000  0.005  PASS
+kw.kwh_month                       33507  33507.0000  +0.0000    0.5  PASS
+kw.energy_month                     4781   4781.4489  +0.4489    0.5  PASS
+kw.total_rent150                    9371   9371.4489  +0.4489    0.5  PASS
+kw.total_rent200                   10901  10901.4489  +0.4489    0.5  PASS
+kw.total_rent250                   12431  12431.4489  +0.4489    0.5  PASS
+kw.floor_rate_100pct                0.53      0.5349  +0.0049  0.005  PASS
+kw.floor_rate_20pct                 2.67      2.6745  +0.0045  0.005  PASS
+kw.utilisation_floor_low            0.21      0.2098  -0.0002  0.005  PASS
+kw.utilisation_floor_high           0.28      0.2783  -0.0017  0.005  PASS
+kw.utilisation_floor_199_low        0.27      0.2688  -0.0012  0.005  PASS
+kw.utilisation_floor_199_high       0.36      0.3566  -0.0034  0.005  PASS
+
+16/16 regressions reproduced from cited inputs.
+
+Blulama -- on-prem vs cloud GPU break-even
+assumptions: assumptions.toml (schema 1, updated 2026-12-17)
+this article: full TCO, two scopes, the per-GPU-hour ladder, industrial power
+--------------------------------------------------------------------------------------------
+target                       published       model    delta    tol
+---------------------------  ---------  ----------  -------  -----  ----
+tco.total                        40553  40552.6394  -0.3606      1  PASS
+tco.electricity                   4781   4781.4489  +0.4489    0.5  PASS
+tco.space                         6120   6120.0000  +0.0000    0.5  PASS
+tco.depreciation                 17850  17850.0000  +0.0000    0.5  PASS
+tco.staff                        11801  11801.1905  +0.1905      1  PASS
+tco.gpu_hour_100pct               2.31      2.3146  +0.0046  0.005  PASS
+tco.gpu_hour_50pct                4.63      4.6293  -0.0007  0.005  PASS
+tco.gpu_hour_30pct                7.72      7.7155  -0.0045  0.005  PASS
+tco.gpu_hour_20pct               11.57     11.5732  +0.0032  0.005  PASS
+scope2.u_full_255                0.908      0.9077  -0.0003  0.005  PASS
+scope2.u_full_372                0.622      0.6222  +0.0002  0.005  PASS
+scope2.u_full_688                0.336      0.3364  +0.0004  0.005  PASS
+scope2.u_facility_255            0.244      0.2440  +0.0000  0.005  PASS
+power.u_full_255_industrial      0.872      0.8721  +0.0001  0.005  PASS
+
+14/14 this article's published targets reproduced from cited inputs.
+
+regress: 30/30 targets reproduced from cited inputs.

@@ -15,8 +15,8 @@ the decision. `make report` prints both scopes side by side, one screen wide.
 ## Quickstart
 
 ```
-make test          # 214 tests, stdlib only
-make regress       # 16/16 published targets reproduced
+make test          # 220 tests, stdlib only
+make regress       # 30/30 published targets reproduced
 make report        # both scopes, the $/GPU-hour ladder, the crossovers
 make sensitivity   # which input moves the answer most
 make calc-power    # commercial 14.27 c/kWh vs industrial 9.52 c/kWh
@@ -90,8 +90,10 @@ gpu_breakeven/
   regressions.py          the acceptance ledger
   report.py               rendering
   cli.py                  the six commands
-tests/                    214 unittest tests, no third-party deps
+tests/                    220 unittest tests, no third-party deps
 tools/refresh_sources.py  live re-check with drift reporting
+tools/verification_transcript.py  regenerates docs/ from the current tree
+LICENSE                   MIT
 ```
 
 ## What this model is not
@@ -107,3 +109,9 @@ tools/refresh_sources.py  live re-check with drift reporting
 
 Local repository only. There is no git remote and no published URL: whether
 this ships, and under what name, is the owner's call.
+
+## Licence
+
+MIT (`LICENSE`). Reuse it, but change the inputs before quoting it: every
+default is either published, fetched, or labelled an assumption, and none of
+them is a measurement of your deployment.

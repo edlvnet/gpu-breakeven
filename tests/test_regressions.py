@@ -2,7 +2,7 @@
 
 import unittest
 
-from gpu_breakeven.regressions import Regression, reported, run, supplementary
+from gpu_breakeven.regressions import Regression, reported, run, supplementary, this_article
 from tests.support import load
 
 A = load()
@@ -90,6 +90,38 @@ class TestPublishedTargets(unittest.TestCase):
             if reg.target == target:
                 return reg
         raise AssertionError(f"no regression named {target}")
+
+
+class TestThisArticle(unittest.TestCase):
+    """``make regress`` must pin this article's numbers, not only the earlier posts."""
+
+    def setUp(self):
+        self.regs = this_article(A)
+
+    def test_there_are_fourteen(self):
+        self.assertEqual(len(self.regs), 14)
+
+    def test_all_pass(self):
+        failures = [r.target for r in self.regs if not r.passed]
+        self.assertEqual(failures, [])
+
+    def test_covers_the_headline(self):
+        targets = {r.target for r in self.regs}
+        for target in ("tco.total", "scope2.u_full_255", "scope2.u_facility_255"):
+            self.assertIn(target, targets)
+
+    def test_a_moved_default_fails_the_ledger(self):
+        """The drift the article's footnote promises to catch."""
+        moved = A.with_value("hardware.refresh_months", 36)
+        failed = [r.target for r in this_article(moved) if not r.passed]
+        self.assertIn("tco.total", failed)
+        self.assertEqual(run(moved, out=_sink()), 1)
+
+    def _find(self, target: str) -> Regression:
+        for reg in self.regs:
+            if reg.target == target:
+                return reg
+        raise AssertionError(f"no this-article check named {target}")
 
 
 class TestSupplementary(unittest.TestCase):
