@@ -1,5 +1,7 @@
 # gpu-breakeven
 
+[![reproduce](https://github.com/edlvnet/gpu-breakeven/actions/workflows/reproduce.yml/badge.svg)](https://github.com/edlvnet/gpu-breakeven/actions/workflows/reproduce.yml)
+
 At what utilisation do 24 owned H100s cost the same per GPU-hour as renting
 one? Two answers, same footprint:
 
